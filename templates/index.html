@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste Classification System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="card" id="mainCard">
+        <header class="card-header">
+            <div class="logo-badge">♻️</div>
+            <h1>Waste Classifier</h1>
+            <p>Upload or drag & drop an image to identify the waste category</p>
+        </header>
+
+        <div class="content-grid">
+            <!-- Left Column: Upload & Preview -->
+            <div class="left-column">
+                <div class="drop-zone" id="dropZone">
+                    <input type="file" id="imageInput" accept="image/*" hidden>
+                    <div class="drop-prompt" id="dropPrompt">
+                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p><strong>Click to upload</strong> or drag & drop</p>
+                        <span>JPG, PNG, JPEG</span>
+                    </div>
+
+                    <div class="preview-container" id="previewContainer">
+                        <img id="preview" alt="Selected Image Preview">
+                        <button type="button" class="remove-btn" id="removeBtn" title="Remove image">✕</button>
+                    </div>
+                </div>
+
+                <button class="classify-btn" id="classifyBtn" onclick="uploadAndClassify()" disabled>
+                    Classify Image
+                </button>
+            </div>
+
+            <!-- Right Column: Results Section -->
+            <div class="right-column" id="resultsColumn">
+                <div class="results-placeholder" id="resultsPlaceholder">
+                    <h4>Ready for Analysis</h4>
+                    <p>Upload a waste image and to classify its category.</p>
+                </div>
+                <div id="results" class="results-section"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const imageInput = document.getElementById('imageInput');
+        const dropPrompt = document.getElementById('dropPrompt');
+        const previewContainer = document.getElementById('previewContainer');
+        const preview = document.getElementById('preview');
+        const removeBtn = document.getElementById('removeBtn');
+        const classifyBtn = document.getElementById('classifyBtn');
+        const resultsDiv = document.getElementById('results');
+        const resultsPlaceholder = document.getElementById('resultsPlaceholder');
+        const mainCard = document.getElementById('mainCard');
+
+        let selectedFile = null;
+
+        dropZone.addEventListener('click', (e) => {
+            if (e.target !== removeBtn) {
+                imageInput.click();
+            }
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                resultsPlaceholder.style.display = 'none';
+                resultsDiv.innerHTML = `<div class="error-box">Please select a valid image file.</div>`;
+                return;
+            }
+            selectedFile = file;
+            preview.src = URL.createObjectURL(file);
+            dropPrompt.style.display = 'none';
+            previewContainer.style.display = 'block';
+            classifyBtn.disabled = false;
+            resultsDiv.innerHTML = '';
+            resultsPlaceholder.style.display = 'flex';
+            mainCard.classList.remove('has-results');
+        }
+
+        removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectedFile = null;
+            imageInput.value = '';
+            preview.src = '';
+            previewContainer.style.display = 'none';
+            dropPrompt.style.display = 'flex';
+            classifyBtn.disabled = true;
+            resultsDiv.innerHTML = '';
+            resultsPlaceholder.style.display = 'flex';
+            mainCard.classList.remove('has-results');
+        });
+
+        async function uploadAndClassify() {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append("image", selectedFile);
+
+            classifyBtn.disabled = true;
+            classifyBtn.textContent = "Analyzing...";
+            resultsPlaceholder.style.display = 'none';
+            resultsDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>Running inference...</span>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Prediction failed.");
+                }
+
+                mainCard.classList.add('has-results');
+
+                let html = '<h3>Classification Results</h3>';
+                data.top.forEach((item, index) => {
+                    const percent = (item.prob * 100).toFixed(1);
+                    const isTop = index === 0;
+                    html += `
+                        <div class="result-item ${isTop ? 'top-match' : ''}">
+                            <div class="result-header">
+                                <span class="label">${item.label}</span>
+                                <span class="percent">${percent}%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width: ${percent}%"></div>
+                            </div>
+                        </div>`;
+                });
+
+                // Disposal category + advice
+                const badges = (data.categories || []).map(cat =>
+                    `<span class="badge ${cat.toLowerCase()}">${cat}</span>`
+                ).join('');
+
+                html += `
+                    <div class="disposal-box">
+                        <h3>What to do with it</h3>
+                        <div class="badge-row">${badges}</div>
+                        <p class="disposal-tip">${data.tip || ''}</p>
+                    </div>`;
+
+                resultsDiv.innerHTML = html;
+
+            } catch (err) {
+                resultsDiv.innerHTML = `<div class="error-box">Error: ${err.message}</div>`;
+            } finally {
+                classifyBtn.disabled = false;
+                classifyBtn.textContent = "Classify Image";
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,392 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #e8f5e9 0%, #f1f8f5 100%);
+    color: #1f2937;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 960px;
+    border-radius: 20px;
+    padding: 36px 40px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s ease;
+}
+
+.card-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.logo-badge {
+    width: 50px;
+    height: 50px;
+    background: #dcfce7;
+    color: #15803d;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 12px;
+}
+
+.card-header h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 6px;
+}
+
+.card-header p {
+    font-size: 0.95rem;
+    color: #6b7280;
+}
+
+/* Side-by-side grid layout */
+.content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+    height: 380px;          /* FIXED size: never changes between states */
+}
+
+.left-column {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.right-column {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;   /* centers the placeholder vertically */
+    min-height: 0;
+}
+
+/* Drop Zone (Static fixed dimensions) */
+.drop-zone {
+    border: 2px dashed #cbd5e1;
+    border-radius: 14px;
+    background: #f8fafc;
+    padding: 16px;
+    flex: 1;                /* fills the space above the button */
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.drop-zone:hover,
+.drop-zone.dragover {
+    border-color: #16a34a;
+    background: #f0fdf4;
+}
+
+.drop-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #4b5563;
+}
+
+.upload-icon {
+    width: 38px;
+    height: 38px;
+    color: #16a34a;
+    margin-bottom: 4px;
+}
+
+.drop-prompt p {
+    font-size: 1rem;
+}
+
+.drop-prompt span {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+/* Centered Padded Image Preview Container */
+.preview-container {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #f8fafc;
+    padding: 14px;
+}
+
+#preview {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+}
+
+.remove-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+.remove-btn:hover {
+    background: #dc2626;
+}
+
+/* Button */
+.classify-btn {
+    width: 100%;
+    padding: 15px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #16a34a;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.classify-btn:hover:not(:disabled) {
+    background-color: #15803d;
+}
+
+.classify-btn:disabled {
+    background-color: #9ca3af;
+    cursor: not-allowed;
+}
+
+/* Placeholder matching exact height and styled wording */
+.results-placeholder {
+    background: #f8fafc;
+    border: 2px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 24px;
+    flex: none;
+    height: 380px;          /* matches the upload box height; change this to resize only this box */
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.results-placeholder h4 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #334155;
+}
+
+.results-placeholder p {
+    font-size: 0.9rem;
+    color: #94a3b8;
+    max-width: 280px;
+    line-height: 1.4;
+}
+
+/* Results container once prediction runs */
+.results-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;       /* scrolls inside the panel if content is ever taller */
+}
+
+.results-section:empty {
+    display: none;          /* so the placeholder gets the full height */
+}
+
+.card.has-results .results-section {
+    justify-content: flex-start;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.results-section h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 12px;
+}
+
+.result-item {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+}
+
+.result-item.top-match {
+    background: #f0fdf4;
+    border-color: #86efac;
+}
+
+.result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+}
+
+.label {
+    font-weight: 600;
+    color: #111827;
+    text-transform: capitalize;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.percent {
+    font-weight: 700;
+    color: #374151;
+}
+
+.progress-track {
+    width: 100%;
+    height: 7px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: #9ca3af;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+}
+
+.result-item.top-match .progress-fill {
+    background: #16a34a;
+}
+
+/* Disposal advice (reusable / recyclable / organic / hazardous) */
+.disposal-box {
+    margin-top: 4px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+}
+
+.results-section .disposal-box h3 {
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.badge.recyclable { background: #2563eb; }
+.badge.reusable   { background: #d97706; }
+.badge.organic    { background: #16a34a; }
+.badge.hazardous  { background: #dc2626; }
+.badge.uncertain  { background: #6b7280; }
+
+.disposal-tip {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: #374151;
+}
+
+/* Loading & Errors */
+.loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #4b5563;
+    font-size: 0.95rem;
+    padding: 24px 0;
+}
+
+.spinner {
+    width: 20px;
+    height: 20px;
+    border: 3px solid #e5e7eb;
+    border-top-color: #16a34a;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.error-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
